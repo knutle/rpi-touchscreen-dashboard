@@ -21,6 +21,8 @@ def test_index_renders(client):
     assert res.status_code == 200
     assert b'data-action="restart"' in res.data
     assert b'data-action="shutdown"' in res.data
+    assert b'id="sys-open"' in res.data
+    assert b'id="reload"' in res.data
 
 
 def test_status(client):

@@ -83,7 +83,10 @@
   }
 
   document.querySelectorAll("[data-action]").forEach((btn) => {
-    btn.addEventListener("click", () => showConfirm(btn.dataset.action));
+    btn.addEventListener("click", () => {
+      hideSysPanel();
+      showConfirm(btn.dataset.action);
+    });
   });
   $("cancel").addEventListener("click", hideConfirm);
   $("ok").addEventListener("click", runAction);
@@ -236,6 +239,29 @@
   });
 
   $("pm-restart").addEventListener("click", () => pmPost("restart", null, "Restarting service…"));
+
+  // --- System menu -----------------------------------------------------------
+  let sysTimer = null;
+
+  function showSysPanel() {
+    $("sys").hidden = false;
+    armSysTimer();
+  }
+
+  function hideSysPanel() {
+    clearTimeout(sysTimer);
+    $("sys").hidden = true;
+  }
+
+  function armSysTimer() {
+    clearTimeout(sysTimer);
+    sysTimer = setTimeout(hideSysPanel, PANEL_IDLE_MS);
+  }
+
+  $("sys-open").addEventListener("click", showSysPanel);
+  $("sys-close").addEventListener("click", hideSysPanel);
+  $("sys").addEventListener("pointerdown", armSysTimer);
+  $("reload").addEventListener("click", () => window.location.reload());
 
   tick();
   refreshStatus();

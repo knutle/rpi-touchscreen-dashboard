@@ -13,10 +13,21 @@
     <div id="meta"><span id="host">{{ hostname }}</span> · up <span id="uptime">--</span></div>
     <div class="buttons">
       <button class="btn menu" id="pm-open" hidden aria-label="Pironman controls">☰</button>
+      <button class="btn" id="sys-open">⏻ System</button>
+    </div>
+  </main>
+
+  <div id="sys" class="panel" hidden>
+    <header>
+      <span class="title">System</span>
+      <button class="icon" id="sys-close" aria-label="Close">✕</button>
+    </header>
+    <div class="menu-list">
+      <button class="btn" id="reload">⟳ Refresh page</button>
       <button class="btn warn" data-action="restart">Restart</button>
       <button class="btn danger" data-action="shutdown">Shutdown</button>
     </div>
-  </main>
+  </div>
 
   <div id="pm" class="panel" hidden>
     <header>

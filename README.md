@@ -5,7 +5,8 @@ web server (Flask + waitress, managed by systemd) and shows:
 
 - current time and date
 - system uptime and hostname
-- **Restart** and **Shutdown** buttons, each with an on-screen confirmation (auto-cancels after 10 s)
+- a collapsible **⏻ System** menu with **Refresh page** (reloads the dashboard in the kiosk browser),
+  **Restart** and **Shutdown**. Restart and Shutdown ask for confirmation, which cancels itself after 10 s
 - a collapsible **Pironman** control panel (☰), shown only when the SunFounder
   [Pironman](https://github.com/sunfounder/pironman) service is installed
 
@@ -86,8 +87,9 @@ To exit kiosk mode temporarily, connect a keyboard and press `Alt+F4`, or SSH in
 
 ### Restarting the kiosk browser over SSH
 
-Use this to reload the dashboard after an update, or to recover a frozen or blank screen without
-rebooting. SSH in as the **desktop user**, the one the kiosk was installed for (not root):
+Use this to recover a frozen or blank screen without rebooting. If the screen still responds to touch,
+**⏻ System → Refresh page** is enough to load an updated dashboard. SSH in as the **desktop user**,
+the one the kiosk was installed for (not root):
 
 ```bash
 ssh pi@raspberrypi.local
@@ -111,7 +113,7 @@ If that doesn't bring the screen back, the desktop session itself is probably st
 ## Pironman control panel
 
 If `/opt/pironman` exists (the SunFounder Pironman case service), a **☰** button appears next to
-Restart/Shutdown. It opens a panel showing whether the service is running. The controls are split across three
+the System button. It opens a panel showing whether the service is running. The controls are split across three
 pages so nothing scrolls. Switch pages with the ◀ ▶ buttons at the bottom or by swiping sideways:
 
 - **LEDs**: turn the RGB strip on or off

@@ -180,3 +180,12 @@ html, body {
 }
 #pm-msg.error { color: #ff8a80; }
 .panel.busy .rows { opacity: 0.5; pointer-events: none; }
+
+.menu-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+}
+.menu-list .btn { flex: 1; height: auto; }
