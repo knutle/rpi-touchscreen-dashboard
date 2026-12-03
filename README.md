@@ -6,6 +6,8 @@ web server (Flask + waitress, managed by systemd) and shows:
 - current time and date
 - system uptime and hostname
 - **Restart** and **Shutdown** buttons, each with an on-screen confirmation (auto-cancels after 10 s)
+- a collapsible **Pironman** control panel (☰), shown only when the SunFounder
+  [Pironman](https://github.com/sunfounder/pironman) service is installed
 
 Optionally, the installer configures Chromium to open the dashboard full-screen (kiosk mode)
 when the desktop session starts.
@@ -44,6 +46,7 @@ The installer:
 3. copies the app to `/opt/rpi-dashboard` and installs Python dependencies into a venv there
 4. writes `/etc/default/rpi-dashboard` (only if it doesn't exist yet)
 5. installs a sudoers rule letting the service run **only** `systemctl reboot` / `systemctl poweroff`
+   and the root-owned Pironman helper `/opt/rpi-dashboard/pironman-ctl`
 6. installs, enables and (re)starts `rpi-dashboard.service`
 7. checks that `http://localhost:8080/api/status` responds
 
@@ -80,6 +83,33 @@ sudo systemctl restart rpi-dashboard    # restart the web server
 To exit kiosk mode temporarily, connect a keyboard and press `Alt+F4`, or SSH in and run
 `pkill -f chromium`. To disable it permanently, delete
 `~/.config/autostart/rpi-dashboard-kiosk.desktop` for the desktop user.
+
+## Pironman control panel
+
+If `/opt/pironman` exists (the SunFounder Pironman case service), a **☰** button appears next to
+Restart/Shutdown. It opens a panel showing whether the service is running. The controls are split across three
+pages so nothing scrolls. Switch pages with the ◀ ▶ buttons at the bottom or by swiping sideways:
+
+- **LEDs**: turn the RGB strip on or off
+- **Style**: cycle through breath, static, leap, flow, raise_up, colorful, colorful_static, colorful_leap
+- **Colour**: six preset swatches
+- **Speed**: animation speed, 0–100 in steps of 10
+- **Fan on at**: fan threshold, 30–80 °C in steps of 5
+- **OLED always on**
+- **Restart service**
+
+Each change is written to `/opt/pironman/config.txt` and pironman is restarted through systemd.
+The LED strip goes dark for a few seconds. The panel closes itself after 30 s without touch input.
+
+The dashboard runs as an unprivileged user, so it can't edit pironman's config or start the service
+directly. It calls `sudo -n /opt/rpi-dashboard/pironman-ctl`, a small root-owned helper that accepts
+only the settings above, checks their values, and does the restart. Pironman's `main.py` ignores
+SIGTERM, so the helper sends SIGKILL if the service hasn't stopped within 3 s. It then clears the
+strip (`main.py close_rgb`) and starts the service again.
+Other pironman options (`rgb_pin`, temperature unit, …) can't be changed from the dashboard. Use
+the `pironman` CLI for those.
+
+If you installed Pironman after the dashboard, reload the page. You don't need to reinstall.
 
 ## Uninstall
 
@@ -127,6 +157,9 @@ audio. There is no software-only fix while both devices share MOSI.
 | GET    | `/api/status`   | `{uptime_seconds, uptime_human, hostname, server_time}` |
 | POST   | `/api/restart`  | Reboot the Pi (requires header `X-Requested-With: rpi-dashboard`) |
 | POST   | `/api/shutdown` | Power off the Pi (requires header `X-Requested-With: rpi-dashboard`) |
+| GET    | `/api/pironman` | Pironman settings and service state, or `{"installed": false}` |
+| POST   | `/api/pironman/set` | JSON `{key, value}`: change one setting and restart pironman (requires header) |
+| POST   | `/api/pironman/restart` | Restart the pironman service (requires header) |
 
 The custom header requirement blocks other websites (e.g. in a browser on the same machine) from
 triggering a reboot via a cross-site form post.
@@ -148,7 +181,8 @@ you have passwordless sudo configured.
 
 ```
 app/                 Flask app (routes, system helpers, template, static assets)
-deploy/              systemd unit, sudoers rule, default config, kiosk launcher + autostart entry
+deploy/              systemd unit, sudoers rule, default config, kiosk launcher + autostart entry,
+                     pironman-ctl (root helper for the Pironman panel)
 install.sh           install / update / uninstall script
 tests/               pytest suite
 ```

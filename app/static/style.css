@@ -67,3 +67,112 @@ html, body {
 .overlay[hidden] { display: none; }
 
 #confirm-text, #busy-text { font-size: 28px; font-weight: 700; text-align: center; }
+
+[hidden] { display: none !important; }
+
+.btn.menu { flex: 0 0 56px; font-size: 26px; background: #333; }
+
+/* Pironman control panel */
+.panel {
+  position: fixed;
+  inset: 0;
+  background: #111;
+  display: flex;
+  flex-direction: column;
+}
+.panel header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 0 0 10px;
+  border-bottom: 1px solid #333;
+  flex: none;
+}
+.panel .title { font-size: 18px; font-weight: 700; }
+.pill {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #444;
+  color: #ddd;
+}
+.pill.active { background: #1b5e20; color: #c8e6c9; }
+.pill.inactive, .pill.failed { background: #7f0000; color: #ffcdd2; }
+.icon {
+  margin-left: auto;
+  width: 48px;
+  height: 40px;
+  font-size: 20px;
+  color: #eee;
+  background: transparent;
+  border: 0;
+}
+.rows {
+  flex: 1;
+  overflow: hidden;
+  touch-action: none;
+  padding: 4px 10px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.row + .row { border-top: 1px solid #222; }
+.label { flex: 1; font-size: 16px; color: #ccc; }
+.value {
+  min-width: 96px;
+  text-align: center;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.step, .toggle {
+  height: 36px;
+  min-width: 44px;
+  font-size: 18px;
+  color: #fff;
+  background: #333;
+  border: 0;
+  border-radius: 6px;
+}
+.toggle { min-width: 72px; font-size: 15px; font-weight: 600; }
+.toggle.on { background: #1565c0; }
+.step:active, .toggle:active, .swatch:active { filter: brightness(1.4); }
+.swatches { justify-content: space-between; }
+.swatch {
+  width: 40px;
+  height: 32px;
+  border: 2px solid #333;
+  border-radius: 6px;
+}
+.swatch.selected { outline: 2px solid #fff; outline-offset: 2px; }
+.btn.wide { flex: 1; height: 40px; font-size: 16px; margin: 4px 0; }
+.pager {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 4px;
+  border-top: 1px solid #333;
+}
+.pager .step { height: 32px; }
+.pager .step:disabled { opacity: 0.3; }
+#pm-msg {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  text-align: center;
+  color: #aaa;
+}
+#pm-page {
+  font-size: 13px;
+  color: #888;
+  font-variant-numeric: tabular-nums;
+}
+#pm-msg.error { color: #ff8a80; }
+.panel.busy .rows { opacity: 0.5; pointer-events: none; }

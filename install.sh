@@ -141,6 +141,7 @@ do_install() {
   find "${INSTALL_DIR}/app" -name '__pycache__' -type d -prune -exec rm -rf {} +
   install -m 0644 "${SRC_DIR}/requirements.txt" "${INSTALL_DIR}/requirements.txt"
   install -m 0755 "${SRC_DIR}/deploy/kiosk.sh" "${INSTALL_DIR}/kiosk.sh"
+  install -m 0755 -o root -g root "${SRC_DIR}/deploy/pironman-ctl" "${INSTALL_DIR}/pironman-ctl"
   chown -R root:root "${INSTALL_DIR}/app"
   chmod -R a+rX "${INSTALL_DIR}/app"
 

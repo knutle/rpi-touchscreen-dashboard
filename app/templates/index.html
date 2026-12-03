@@ -12,10 +12,70 @@
     <div id="date">&nbsp;</div>
     <div id="meta"><span id="host">{{ hostname }}</span> · up <span id="uptime">--</span></div>
     <div class="buttons">
+      <button class="btn menu" id="pm-open" hidden aria-label="Pironman controls">☰</button>
       <button class="btn warn" data-action="restart">Restart</button>
       <button class="btn danger" data-action="shutdown">Shutdown</button>
     </div>
   </main>
+
+  <div id="pm" class="panel" hidden>
+    <header>
+      <span class="title">Pironman</span>
+      <span id="pm-state" class="pill">…</span>
+      <button class="icon" id="pm-close" aria-label="Close">✕</button>
+    </header>
+    <div class="rows" id="pm-pages">
+      <section class="page">
+        <div class="row">
+          <span class="label">LEDs</span>
+          <button class="toggle" data-toggle="rgb_enable">–</button>
+        </div>
+        <div class="row">
+          <span class="label">Style</span>
+          <button class="step" id="pm-style-prev">◀</button>
+          <span class="value" id="pm-style">–</span>
+          <button class="step" id="pm-style-next">▶</button>
+        </div>
+        <div class="row swatches" id="pm-colors">
+          <button class="swatch" data-color="0a1aff" style="background:#0a1aff"></button>
+          <button class="swatch" data-color="ff0000" style="background:#ff0000"></button>
+          <button class="swatch" data-color="00ff00" style="background:#00ff00"></button>
+          <button class="swatch" data-color="8b00ff" style="background:#8b00ff"></button>
+          <button class="swatch" data-color="ffa500" style="background:#ffa500"></button>
+          <button class="swatch" data-color="ffffff" style="background:#ffffff"></button>
+        </div>
+      </section>
+      <section class="page" hidden>
+        <div class="row">
+          <span class="label">Speed</span>
+          <button class="step" data-step="rgb_blink_speed" data-delta="-10">−</button>
+          <span class="value" id="pm-speed">–</span>
+          <button class="step" data-step="rgb_blink_speed" data-delta="10">+</button>
+        </div>
+        <div class="row">
+          <span class="label">Fan on at</span>
+          <button class="step" data-step="fan_temp" data-delta="-5">−</button>
+          <span class="value" id="pm-fan">–</span>
+          <button class="step" data-step="fan_temp" data-delta="5">+</button>
+        </div>
+        <div class="row">
+          <span class="label">OLED always on</span>
+          <button class="toggle" data-toggle="screen_always_on">–</button>
+        </div>
+      </section>
+      <section class="page" hidden>
+        <div class="row">
+          <button class="btn wide" id="pm-restart">Restart service</button>
+        </div>
+      </section>
+    </div>
+    <footer class="pager">
+      <button class="step" id="pm-prev" aria-label="Previous page">◀</button>
+      <span id="pm-msg"></span>
+      <span id="pm-page">1/3</span>
+      <button class="step" id="pm-next" aria-label="Next page">▶</button>
+    </footer>
+  </div>
 
   <div id="confirm" class="overlay" hidden>
     <div id="confirm-text">Restart?</div>
