@@ -72,6 +72,17 @@ html, body {
 
 .btn.menu { flex: 0 0 56px; font-size: 26px; background: #333; }
 
+/* Inline SVG icons: U+23FB (⏻) isn't in any font shipped with Raspberry Pi OS. */
+.icon-svg {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
 /* Pironman control panel. Fixed size rather than inset:0 because Chromium enforces a ~500px
    minimum window width, so the viewport can be wider than the 320px screen. */
 .panel {
