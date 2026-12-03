@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=320, height=240, initial-scale=1, user-scalable=no">
+  <title>{{ hostname }} dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main id="dash">
+    <div id="time">--:--:--</div>
+    <div id="date">&nbsp;</div>
+    <div id="meta"><span id="host">{{ hostname }}</span> · up <span id="uptime">--</span></div>
+    <div class="buttons">
+      <button class="btn warn" data-action="restart">Restart</button>
+      <button class="btn danger" data-action="shutdown">Shutdown</button>
+    </div>
+  </main>
+
+  <div id="confirm" class="overlay" hidden>
+    <div id="confirm-text">Restart?</div>
+    <div class="buttons">
+      <button class="btn" id="cancel">Cancel</button>
+      <button class="btn danger" id="ok">Confirm</button>
+    </div>
+  </div>
+
+  <div id="busy" class="overlay" hidden>
+    <div id="busy-text">Restarting…</div>
+  </div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+[Unit]
+Description=RPi touchscreen dashboard web server
+After=network.target
+
+[Service]
+Type=simple
+User=rpi-dashboard
+Group=rpi-dashboard
+WorkingDirectory=/opt/rpi-dashboard
+EnvironmentFile=-/etc/default/rpi-dashboard
+ExecStart=/opt/rpi-dashboard/venv/bin/python -m app.server
+Restart=on-failure
+RestartSec=3
+# NoNewPrivileges must stay off: the service uses sudo for reboot/poweroff.
+PrivateTmp=yes
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

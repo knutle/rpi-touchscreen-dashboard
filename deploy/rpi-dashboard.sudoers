@@ -1,0 +1,2 @@
+# Installed by rpi-touchscreen-dashboard install.sh. Allows the dashboard to reboot/power off only.
+rpi-dashboard ALL=(root) NOPASSWD: /usr/bin/systemctl reboot, /usr/bin/systemctl poweroff
