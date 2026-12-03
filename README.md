@@ -90,6 +90,35 @@ sudo ./install.sh --uninstall
 Removes the service, sudoers rule, `/opt/rpi-dashboard`, `/etc/default/rpi-dashboard`, kiosk
 autostart entries and the `rpi-dashboard` user. Chromium and system packages are left installed.
 
+## Hardware conflicts
+
+### WS2812 / NeoPixel LED strips flicker when the dashboard updates
+
+Most 320x240 touchscreens (e.g. `waveshare32b`, ILI9341/ILI9340 + ADS7846) connect over **SPI0**.
+If an addressable LED strip is driven from **GPIO10** in SPI mode — the default on the SunFounder
+Pironman case (`rgb_pin = 10`) — it shares the SPI0 data line (MOSI) with the display. WS2812 LEDs
+have no chip-select, so they read every frame sent to the screen. You'll see wrong colours or
+brightness blips each time the dashboard redraws (every second).
+
+Check whether you're affected:
+
+```bash
+pinctrl get 10                      # "GPIO10 = SPI0_MOSI"
+ls /sys/bus/spi/devices/            # spi0.0 / spi0.1 = display + touch
+grep rgb_pin /opt/pironman/config.txt
+```
+
+Fix: move the LED data line off SPI. With the Pi powered off, move the strip's data wire from
+GPIO10 (header pin 19) to **GPIO21** (header pin 40, PCM), then run:
+
+```bash
+sudo pironman -rp 21
+sudo reboot
+```
+
+If GPIO21 isn't available, GPIO12 (PWM, `sudo pironman -rp 12`) also works, but that turns off analog
+audio. There is no software-only fix while both devices share MOSI.
+
 ## HTTP API
 
 | Method | Path            | Description |
