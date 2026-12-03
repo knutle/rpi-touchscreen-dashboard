@@ -3,9 +3,18 @@
 
   const STATUS_INTERVAL_MS = 5000;
   const CONFIRM_TIMEOUT_MS = 10000;
-  const LABELS = {
-    restart: { ask: "Restart?", busy: "Restarting…" },
-    shutdown: { ask: "Shut down?", busy: "Shutting down…" },
+  // `transient` actions come back: the busy overlay is cleared once the request finishes.
+  const ACTIONS = {
+    restart: { ask: "Restart?", busy: "Restarting…", path: "/api/restart" },
+    shutdown: { ask: "Shut down?", busy: "Shutting down…", path: "/api/shutdown" },
+    "ap-hostapd": {
+      ask: "Restart Wi-Fi AP?", busy: "Restarting AP…",
+      path: "/api/raspap/restart/hostapd", transient: true,
+    },
+    "ap-dnsmasq": {
+      ask: "Restart DHCP/DNS?", busy: "Restarting DHCP…",
+      path: "/api/raspap/restart/dnsmasq", transient: true,
+    },
   };
 
   const $ = (id) => document.getElementById(id);
@@ -66,6 +75,7 @@
       uptimeBase = data.uptime_seconds;
       uptimeFetchedAt = Date.now();
       $("host").textContent = data.hostname;
+      renderApSummary(data.raspap);
     } catch (e) {
       // Server may be briefly unavailable (e.g. during update); keep last values.
     }
@@ -73,7 +83,7 @@
 
   function showConfirm(action) {
     pendingAction = action;
-    $("confirm-text").textContent = LABELS[action].ask;
+    $("confirm-text").textContent = ACTIONS[action].ask;
     $("confirm").hidden = false;
     clearTimeout(confirmTimer);
     confirmTimer = setTimeout(hideConfirm, CONFIRM_TIMEOUT_MS);
@@ -89,14 +99,22 @@
     const action = pendingAction;
     hideConfirm();
     if (!action) return;
-    $("busy-text").textContent = LABELS[action].busy;
+    const spec = ACTIONS[action];
+    $("busy-text").textContent = spec.busy;
     $("busy").hidden = false;
     try {
-      const res = await fetch(`/api/${action}`, {
+      const res = await fetch(spec.path, {
         method: "POST",
         headers: { "X-Requested-With": "rpi-dashboard" },
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+      if (spec.transient) {
+        $("busy").hidden = true;
+        if (spec.done) spec.done();
+      }
     } catch (e) {
       $("busy-text").textContent = `Failed: ${e.message}`;
       setTimeout(() => { $("busy").hidden = true; }, 3000);
@@ -112,6 +130,37 @@
   $("cancel").addEventListener("click", hideConfirm);
   $("ok").addEventListener("click", runAction);
   document.addEventListener("contextmenu", (e) => e.preventDefault());
+
+  // Paged panel body: ◀ ▶ buttons, page counter and horizontal swipe. Call refresh() after
+  // adding or removing .page elements.
+  function makePager(container, prev, next, counter) {
+    let pages = [];
+    let index = 0;
+    function show(i) {
+      index = Math.min(pages.length - 1, Math.max(0, i));
+      pages.forEach((p, n) => { p.hidden = n !== index; });
+      counter.textContent = `${index + 1}/${pages.length}`;
+      prev.disabled = index === 0;
+      next.disabled = index === pages.length - 1;
+    }
+    function refresh() {
+      pages = Array.from(container.querySelectorAll(".page"));
+      show(index);
+    }
+    prev.addEventListener("click", () => show(index - 1));
+    next.addEventListener("click", () => show(index + 1));
+    let swipeX = null;
+    container.addEventListener("pointerdown", (e) => { swipeX = e.clientX; });
+    container.addEventListener("pointerup", (e) => {
+      if (swipeX === null) return;
+      const dx = e.clientX - swipeX;
+      swipeX = null;
+      if (Math.abs(dx) >= 50) show(index + (dx < 0 ? 1 : -1));
+    });
+    container.addEventListener("pointercancel", () => { swipeX = null; });
+    refresh();
+    return { show, refresh };
+  }
 
   // --- Pironman control panel ---------------------------------------------
   const PANEL_IDLE_MS = 30000;
@@ -188,34 +237,11 @@
     panelTimer = setTimeout(hidePanel, PANEL_IDLE_MS);
   }
 
-  const pages = Array.from(document.querySelectorAll("#pm-pages .page"));
-  let pageIndex = 0;
-
-  function showPage(i) {
-    pageIndex = Math.min(pages.length - 1, Math.max(0, i));
-    pages.forEach((p, n) => { p.hidden = n !== pageIndex; });
-    $("pm-page").textContent = `${pageIndex + 1}/${pages.length}`;
-    $("pm-prev").disabled = pageIndex === 0;
-    $("pm-next").disabled = pageIndex === pages.length - 1;
-  }
-
-  $("pm-prev").addEventListener("click", () => showPage(pageIndex - 1));
-  $("pm-next").addEventListener("click", () => showPage(pageIndex + 1));
-
-  // Horizontal swipe on the page area also flips pages.
-  let swipeX = null;
-  $("pm-pages").addEventListener("pointerdown", (e) => { swipeX = e.clientX; });
-  $("pm-pages").addEventListener("pointerup", (e) => {
-    if (swipeX === null) return;
-    const dx = e.clientX - swipeX;
-    swipeX = null;
-    if (Math.abs(dx) >= 50) showPage(pageIndex + (dx < 0 ? 1 : -1));
-  });
-  $("pm-pages").addEventListener("pointercancel", () => { swipeX = null; });
+  const pmPager = makePager($("pm-pages"), $("pm-prev"), $("pm-next"), $("pm-page"));
 
   function showPanel() {
     pmMessage("");
-    showPage(0);
+    pmPager.show(0);
     $("pm").hidden = false;
     armPanelTimer();
     refreshPironman();
@@ -296,10 +322,166 @@
   });
   renderSecondsToggle();
 
+  // --- RaspAP access point -------------------------------------------------
+  const CLIENTS_PER_PAGE = 4;
+  let apTimer = null;
+  let qrTimer = null;
+  const apPager = makePager($("ap-pages"), $("ap-prev"), $("ap-next"), $("ap-page"));
+
+  function plural(n, word) {
+    return `${n} ${word}${n === 1 ? "" : "s"}`;
+  }
+
+  function renderApSummary(ap) {
+    $("ap-open").hidden = !ap;
+    $("ap-line").hidden = !ap;
+    if (!ap) {
+      hideApPanel();
+      return;
+    }
+    $("ap-ssid").textContent = ap.ssid || "Wi-Fi AP";
+    $("ap-clients").textContent = ap.clients == null ? "? clients" : plural(ap.clients, "client");
+  }
+
+  function apMessage(text, isError) {
+    $("ap-msg").textContent = text || "";
+    $("ap-msg").classList.toggle("error", !!isError);
+  }
+
+  function setStatus(id, text, cls) {
+    $(id).textContent = text;
+    $(id).className = `kv-value ${cls || ""}`;
+  }
+
+  function formatSignal(dbm) {
+    return dbm == null ? "" : `${dbm} dBm`;
+  }
+
+  function clientRow(c) {
+    const row = document.createElement("div");
+    row.className = "row client";
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = c.hostname || c.mac;
+    const signal = document.createElement("span");
+    signal.className = "signal";
+    signal.textContent = formatSignal(c.signal_dbm);
+    const sub = document.createElement("span");
+    sub.className = "sub";
+    const parts = [c.ip || c.mac];
+    if (c.connected_seconds != null) parts.push(`connected ${formatUptime(c.connected_seconds)}`);
+    sub.textContent = parts.join(" · ");
+    row.append(name, signal, sub);
+    return row;
+  }
+
+  function renderClientPages(stations, count) {
+    const holder = $("ap-client-pages");
+    holder.replaceChildren();
+    const chunks = [];
+    for (let i = 0; i < stations.length; i += CLIENTS_PER_PAGE) {
+      chunks.push(stations.slice(i, i + CLIENTS_PER_PAGE));
+    }
+    if (!chunks.length) chunks.push([]);
+    chunks.forEach((chunk) => {
+      const page = document.createElement("section");
+      page.className = "page";
+      page.hidden = true;
+      if (!chunk.length) {
+        const empty = document.createElement("div");
+        empty.className = "row empty";
+        empty.textContent = count == null ? "Client list unavailable" : "No clients connected";
+        page.append(empty);
+      }
+      chunk.forEach((c) => page.append(clientRow(c)));
+      holder.append(page);
+    });
+    apPager.refresh();
+  }
+
+  function renderAp(ap) {
+    if (!ap.installed) {
+      renderApSummary(null);
+      return;
+    }
+    renderApSummary({ ssid: ap.ssid, clients: ap.clients });
+    const pill = $("ap-state");
+    pill.textContent = ap.hostapd;
+    pill.className = `pill ${ap.hostapd}`;
+    setStatus("ap-f-ssid", ap.ssid || "–");
+    setStatus("ap-f-channel", ap.channel == null ? "–"
+      : [ap.channel, ap.band].filter(Boolean).join(" · "));
+    setStatus("ap-f-ip", ap.ap_ip || "–");
+    const up = ap.uplink || {};
+    setStatus("ap-f-uplink", up.interface ? `${up.ip || "no IP"} (${up.interface})` : "none",
+      up.interface ? "" : "bad");
+    setStatus("ap-f-online", up.online ? "Online" : "Offline", up.online ? "ok" : "bad");
+    $("ap-qr-open").hidden = !ap.qr_available;
+    renderClientPages(ap.stations || [], ap.clients);
+  }
+
+  async function refreshAp() {
+    try {
+      const res = await fetch("/api/raspap", { cache: "no-store" });
+      if (res.ok) renderAp(await res.json());
+    } catch (e) {
+      // Keep the last values; next poll will retry.
+    }
+  }
+
+  function armApTimer() {
+    clearTimeout(apTimer);
+    apTimer = setTimeout(hideApPanel, PANEL_IDLE_MS);
+  }
+
+  function showApPanel() {
+    apMessage("");
+    apPager.show(0);
+    $("ap").hidden = false;
+    armApTimer();
+    refreshAp();
+  }
+
+  function hideApPanel() {
+    clearTimeout(apTimer);
+    $("ap").hidden = true;
+    hideQr();
+  }
+
+  function showQr() {
+    // Cache-busting query: the image must reflect the current passphrase.
+    $("ap-qr-img").src = `/api/raspap/qr.svg?t=${Date.now()}`;
+    $("ap-qr-ssid").textContent = $("ap-f-ssid").textContent;
+    $("ap-qr").hidden = false;
+    clearTimeout(qrTimer);
+    qrTimer = setTimeout(hideQr, PANEL_IDLE_MS);
+  }
+
+  function hideQr() {
+    clearTimeout(qrTimer);
+    $("ap-qr").hidden = true;
+    $("ap-qr-img").removeAttribute("src");
+  }
+
+  ACTIONS["ap-hostapd"].done = ACTIONS["ap-dnsmasq"].done = () => {
+    apMessage("Restarted");
+    refreshAp();
+  };
+
+  $("ap-open").addEventListener("click", showApPanel);
+  $("ap-close").addEventListener("click", hideApPanel);
+  $("ap").addEventListener("pointerdown", armApTimer);
+  $("ap-qr-open").addEventListener("click", showQr);
+  $("ap-qr").addEventListener("click", hideQr);
+  document.querySelectorAll("[data-ap-restart]").forEach((btn) => {
+    btn.addEventListener("click", () => showConfirm(`ap-${btn.dataset.apRestart}`));
+  });
+
   tick();
   refreshStatus();
   refreshPironman();
   setInterval(tick, 1000);
   setInterval(refreshStatus, STATUS_INTERVAL_MS);
   setInterval(() => { if (!$("pm").hidden) refreshPironman(); }, STATUS_INTERVAL_MS);
+  setInterval(() => { if (!$("ap").hidden) refreshAp(); }, STATUS_INTERVAL_MS);
 })();

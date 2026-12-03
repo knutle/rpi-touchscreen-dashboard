@@ -1,0 +1,58 @@
+#!/usr/bin/python3 -I
+"""Restricted control helper for RaspAP services.
+
+Installed root-owned and run by rpi-dashboard via sudo (see rpi-dashboard.sudoers).
+Only the services listed in SERVICES can be restarted.
+
+Usage:
+  raspap-ctl restart hostapd|dnsmasq
+"""
+import json
+import os
+import subprocess
+import sys
+
+RASPAP_DIR = "/etc/raspap"
+SYSTEMCTL = "/usr/bin/systemctl"
+
+# Overrides for tests only; never honoured when running as root.
+if os.geteuid() != 0:
+    RASPAP_DIR = os.environ.get("RASPAP_DIR", RASPAP_DIR)
+    SYSTEMCTL = os.environ.get("RASPAP_SYSTEMCTL", SYSTEMCTL)
+
+SERVICES = {"hostapd": "hostapd.service", "dnsmasq": "dnsmasq.service"}
+
+
+class UsageError(Exception):
+    pass
+
+
+def service_state(unit):
+    res = subprocess.run([SYSTEMCTL, "is-active", unit], capture_output=True, text=True)
+    return res.stdout.strip() or "unknown"
+
+
+def main(argv):
+    if len(argv) != 2 or argv[0] != "restart":
+        raise UsageError(f"invalid command: {' '.join(argv)}")
+    name = argv[1]
+    if name not in SERVICES:
+        raise UsageError(f"unknown service {name!r}")
+    if not os.path.isdir(RASPAP_DIR):
+        print("RaspAP is not installed", file=sys.stderr)
+        return 3
+    unit = SERVICES[name]
+    subprocess.run([SYSTEMCTL, "restart", unit], check=True, timeout=45)
+    print(json.dumps({"ok": True, "service": name, "state": service_state(unit)}))
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except UsageError as e:
+        print(f"raspap-ctl: {e}", file=sys.stderr)
+        sys.exit(2)
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as e:
+        print(f"raspap-ctl: {e}", file=sys.stderr)
+        sys.exit(1)

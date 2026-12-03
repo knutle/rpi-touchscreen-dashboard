@@ -10,6 +10,9 @@ web server (Flask + waitress, managed by systemd) and shows:
   **Restart** and **Shutdown**. Restart and Shutdown ask for confirmation, which cancels itself after 10 s
 - a collapsible **Pironman** control panel (☰), shown only when the SunFounder
   [Pironman](https://github.com/sunfounder/pironman) service is installed
+- when [RaspAP](https://raspap.com) is installed: the access point's SSID and connected client count
+  under the uptime, plus a collapsible **Wi-Fi AP** panel with AP details, the client list, a Wi-Fi
+  join QR code and restart buttons for the access point and DHCP
 
 Optionally, the installer configures Chromium to open the dashboard full-screen (kiosk mode)
 when the desktop session starts.
@@ -48,7 +51,7 @@ The installer:
 3. copies the app to `/opt/rpi-dashboard` and installs Python dependencies into a venv there
 4. writes `/etc/default/rpi-dashboard` (only if it doesn't exist yet)
 5. installs a sudoers rule letting the service run **only** `systemctl reboot` / `systemctl poweroff`
-   and the root-owned Pironman helper `/opt/rpi-dashboard/pironman-ctl`
+   and the root-owned helpers `/opt/rpi-dashboard/pironman-ctl` and `/opt/rpi-dashboard/raspap-ctl`
 6. installs, enables and (re)starts `rpi-dashboard.service`
 7. checks that `http://localhost:8080/api/status` responds
 
@@ -138,6 +141,43 @@ the `pironman` CLI for those.
 
 If you installed Pironman after the dashboard, reload the page. You don't need to reinstall.
 
+## RaspAP access point
+
+If `/etc/raspap` and `/etc/hostapd/hostapd.conf` exist, the main screen shows a line like
+`myssid · 2 clients` below the uptime, and a Wi-Fi button opens the **Wi-Fi AP** panel. The panel
+header shows whether hostapd is running. Its pages:
+
+1. **Status**: SSID, channel and band, the AP's own address, the uplink (default-route interface and
+   IP), and whether the internet is reachable (a TCP connect to 1.1.1.1:53, cached for 30 s)
+2. **Clients**: one row per connected device, with its DHCP hostname (or MAC), IP, signal strength
+   and how long it has been connected. Four clients per page, so more clients add more pages.
+3. **Actions**:
+   - **Show Wi-Fi QR code**: a full-screen code that phones can scan to join. Tap to close. It also
+     closes after 30 s.
+   - **Restart AP** (hostapd): briefly disconnects all Wi-Fi clients
+   - **Restart DHCP** (dnsmasq)
+
+   Both restart buttons ask for confirmation first.
+
+The panel refreshes every 5 s while open and closes itself after 30 s without touch input.
+
+All status comes straight from the system, so no RaspAP API key is needed:
+
+- `hostapd.conf` for the SSID, channel and interface
+- `iw dev wlan0 station dump` for the connected clients
+- `/var/lib/misc/dnsmasq.leases` for client hostnames and IPs
+- `ip` for addresses and the uplink
+
+The RaspAP REST API is read-only, so it can't do the restarts either. Those go through
+`sudo -n /opt/rpi-dashboard/raspap-ctl restart hostapd|dnsmasq`, a root-owned helper that can
+restart only those two services.
+
+> **Note:** the QR code contains the Wi-Fi passphrase in readable form. Anyone who can see the
+> screen while it's open, or who can reach the dashboard's port, can get the passphrase from it. The port is
+> localhost-only unless you change `DASHBOARD_HOST`.
+> It's served from `/api/raspap/qr.svg` with `Cache-Control: no-store`. The passphrase never
+> appears in `/api/raspap`. If the dashboard can't read `hostapd.conf`, the QR button is hidden.
+
 ## Uninstall
 
 ```bash
@@ -193,12 +233,15 @@ with `sudo raspi-config` → *Display Options* → *Screen Blanking* → *No*.
 | Method | Path            | Description |
 | ------ | --------------- | ----------- |
 | GET    | `/`             | Dashboard page |
-| GET    | `/api/status`   | `{uptime_seconds, uptime_human, hostname, server_time}` |
+| GET    | `/api/status`   | `{uptime_seconds, uptime_human, hostname, server_time, raspap}`. `raspap` is `{ssid, clients}`, or `null` without RaspAP |
 | POST   | `/api/restart`  | Reboot the Pi (requires header `X-Requested-With: rpi-dashboard`) |
 | POST   | `/api/shutdown` | Power off the Pi (requires header `X-Requested-With: rpi-dashboard`) |
 | GET    | `/api/pironman` | Pironman settings and service state, or `{"installed": false}` |
 | POST   | `/api/pironman/set` | JSON `{key, value}`: change one setting and restart pironman (requires header) |
 | POST   | `/api/pironman/restart` | Restart the pironman service (requires header) |
+| GET    | `/api/raspap` | Access point details, clients and uplink, or `{"installed": false}` |
+| GET    | `/api/raspap/qr.svg` | Wi-Fi join QR code (SVG, includes the passphrase) |
+| POST   | `/api/raspap/restart/<hostapd\|dnsmasq>` | Restart hostapd or dnsmasq (requires header) |
 
 The custom header requirement blocks other websites (e.g. in a browser on the same machine) from
 triggering a reboot via a cross-site form post.
@@ -221,7 +264,7 @@ you have passwordless sudo configured.
 ```
 app/                 Flask app (routes, system helpers, template, static assets)
 deploy/              systemd unit, sudoers rule, default config, kiosk launcher + autostart entry,
-                     pironman-ctl (root helper for the Pironman panel)
+                     pironman-ctl and raspap-ctl (root helpers for the Pironman and Wi-Fi AP panels)
 install.sh           install / update / uninstall script
 tests/               pytest suite
 ```

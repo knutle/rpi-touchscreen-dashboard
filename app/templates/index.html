@@ -10,8 +10,12 @@
   <main id="dash">
     <div id="time">--:--:--</div>
     <div id="date">&nbsp;</div>
-    <div id="meta"><span id="host">{{ hostname }}</span> · up <span id="uptime">--</span></div>
+    <div class="info">
+      <div id="meta"><span id="host">{{ hostname }}</span> · up <span id="uptime">--</span></div>
+      <div id="ap-line" hidden><span id="ap-ssid">–</span> · <span id="ap-clients">–</span></div>
+    </div>
     <div class="buttons">
+      <button class="btn menu" id="ap-open" hidden aria-label="Wi-Fi access point"><svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0M12 20h.01"/></svg></button>
       <button class="btn menu" id="pm-open" hidden aria-label="Pironman controls">☰</button>
       <button class="btn" id="sys-open"><svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/></svg> System</button>
     </div>
@@ -88,10 +92,48 @@
     </div>
     <footer class="pager">
       <button class="step" id="pm-prev" aria-label="Previous page">◀</button>
-      <span id="pm-msg"></span>
-      <span id="pm-page">1/3</span>
+      <span id="pm-msg" class="pager-msg"></span>
+      <span id="pm-page" class="pager-count">1/3</span>
       <button class="step" id="pm-next" aria-label="Next page">▶</button>
     </footer>
+  </div>
+
+  <div id="ap" class="panel" hidden>
+    <header>
+      <span class="title">Wi-Fi AP</span>
+      <span id="ap-state" class="pill">…</span>
+      <button class="icon" id="ap-close" aria-label="Close">✕</button>
+    </header>
+    <div class="rows" id="ap-pages">
+      <section class="page kv">
+        <div class="row"><span class="label">SSID</span><span class="kv-value" id="ap-f-ssid">–</span></div>
+        <div class="row"><span class="label">Channel</span><span class="kv-value" id="ap-f-channel">–</span></div>
+        <div class="row"><span class="label">AP address</span><span class="kv-value" id="ap-f-ip">–</span></div>
+        <div class="row"><span class="label">Uplink</span><span class="kv-value" id="ap-f-uplink">–</span></div>
+        <div class="row"><span class="label">Internet</span><span class="kv-value" id="ap-f-online">–</span></div>
+      </section>
+      <div id="ap-client-pages" class="contents"></div>
+      <section class="page" hidden>
+        <div class="menu-list">
+          <button class="btn" id="ap-qr-open">Show Wi-Fi QR code</button>
+          <div class="menu-row">
+            <button class="btn warn" data-ap-restart="hostapd">Restart AP</button>
+            <button class="btn warn" data-ap-restart="dnsmasq">Restart DHCP</button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <footer class="pager">
+      <button class="step" id="ap-prev" aria-label="Previous page">◀</button>
+      <span id="ap-msg" class="pager-msg"></span>
+      <span id="ap-page" class="pager-count">1/3</span>
+      <button class="step" id="ap-next" aria-label="Next page">▶</button>
+    </footer>
+  </div>
+
+  <div id="ap-qr" class="overlay" hidden>
+    <img id="ap-qr-img" alt="Wi-Fi QR code">
+    <div id="ap-qr-ssid"></div>
   </div>
 
   <div id="confirm" class="overlay" hidden>

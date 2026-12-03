@@ -34,7 +34,9 @@ html, body {
 
 #date { font-size: 18px; color: #bbb; white-space: nowrap; }
 
-#meta { font-size: 15px; color: #888; }
+.info { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+#meta, #ap-line { font-size: 15px; color: #888; white-space: nowrap; }
+#ap-ssid, #ap-clients { color: #ccc; }
 #uptime { color: #ccc; }
 
 .buttons {
@@ -175,7 +177,7 @@ html, body {
 }
 .pager .step { height: 32px; }
 .pager .step:disabled { opacity: 0.3; }
-#pm-msg {
+.pager-msg {
   flex: 1;
   overflow: hidden;
   white-space: nowrap;
@@ -184,12 +186,12 @@ html, body {
   text-align: center;
   color: #aaa;
 }
-#pm-page {
+.pager-count {
   font-size: 13px;
   color: #888;
   font-variant-numeric: tabular-nums;
 }
-#pm-msg.error { color: #ff8a80; }
+.pager-msg.error { color: #ff8a80; }
 .panel.busy .rows { opacity: 0.5; pointer-events: none; }
 
 .menu-list {
@@ -207,3 +209,37 @@ html, body {
   height: 44px;
   padding: 0 4px;
 }
+
+/* RaspAP panel */
+.contents { display: contents; }
+.kv .row { min-height: 30px; }
+.kv .label { flex: none; font-size: 15px; color: #999; }
+.kv-value {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  font-size: 15px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ok { color: #81c784; }
+.bad { color: #ff8a80; }
+.page { height: 100%; }
+.page .menu-list { height: 100%; padding: 6px 0; }
+.page .menu-list .btn { font-size: 18px; }
+.client { min-height: 38px; flex-wrap: wrap; row-gap: 0; padding: 2px 0; }
+.client .name {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.client .signal { font-size: 14px; font-variant-numeric: tabular-nums; }
+.client .sub { flex-basis: 100%; font-size: 12px; color: #888; }
+.empty { justify-content: center; color: #888; font-size: 15px; min-height: 120px; }
+#ap-qr { gap: 6px; padding: 6px; }
+#ap-qr-img { width: 200px; height: 200px; background: #fff; }
+#ap-qr-ssid { font-size: 16px; font-weight: 600; }
