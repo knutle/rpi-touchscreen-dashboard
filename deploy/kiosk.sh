@@ -26,6 +26,12 @@ for _ in $(seq 1 60); do
   sleep 1
 done
 
+# Keep the display awake. When X blanks the screen (default after 10 min), SPI panels driven
+# by fbtft stop refreshing, so the dashboard looks frozen instead of turning off.
+if [ -n "${DISPLAY:-}" ] && command -v xset >/dev/null 2>&1; then
+  xset s off s noblank -dpms || echo "rpi-dashboard-kiosk: xset failed; display may blank" >&2
+fi
+
 exec "$BROWSER" \
   --kiosk \
   --window-size=320,240 \

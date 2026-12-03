@@ -98,6 +98,8 @@ install_kiosk() {
     [ -n "$pkg" ] || die "no installable chromium package found (tried chromium, chromium-browser)"
     apt_install "$pkg"
   fi
+  # xset: kiosk.sh uses it to stop X from blanking (and freezing) the display.
+  apt_install x11-xserver-utils
   local home autostart_dir
   home="$(user_home "$KIOSK_USER")"
   autostart_dir="${home}/.config/autostart"

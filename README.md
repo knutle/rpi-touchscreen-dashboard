@@ -43,7 +43,7 @@ sudo reboot   # kiosk starts on next desktop login
 
 The installer:
 
-1. installs missing system packages (and Chromium when `--kiosk` is used)
+1. installs missing system packages (and Chromium plus `x11-xserver-utils` when `--kiosk` is used)
 2. creates a locked-down system user `rpi-dashboard`
 3. copies the app to `/opt/rpi-dashboard` and installs Python dependencies into a venv there
 4. writes `/etc/default/rpi-dashboard` (only if it doesn't exist yet)
@@ -175,6 +175,18 @@ sudo reboot
 
 If GPIO21 isn't available, GPIO12 (PWM, `sudo pironman -rp 12`) also works, but that turns off analog
 audio. There is no software-only fix while both devices share MOSI.
+
+### Dashboard freezes after 10 minutes
+
+By default X blanks the screen after 10 minutes. SPI panels driven by `fbtft` (e.g. `waveshare32b`)
+have no backlight control, so they don't go dark. They just stop refreshing, and the clock looks
+frozen until you touch the screen. `kiosk.sh` turns off X screen blanking and DPMS (`xset s off s noblank -dpms`)
+before it starts Chromium. After updating, restart the kiosk (see
+[Restarting the kiosk browser over SSH](#restarting-the-kiosk-browser-over-ssh)) or reboot.
+
+Check the current settings with `DISPLAY=:0 xset q`: you should see `timeout: 0` and
+`DPMS is Disabled`. On a Wayland desktop (labwc/wayfire) `xset` has no effect; turn blanking off
+with `sudo raspi-config` → *Display Options* → *Screen Blanking* → *No*.
 
 ## HTTP API
 
