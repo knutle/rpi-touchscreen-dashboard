@@ -81,8 +81,32 @@ sudo systemctl restart rpi-dashboard    # restart the web server
 ```
 
 To exit kiosk mode temporarily, connect a keyboard and press `Alt+F4`, or SSH in and run
-`pkill -f chromium`. To disable it permanently, delete
+`pkill -x chromium`. To disable it permanently, delete
 `~/.config/autostart/rpi-dashboard-kiosk.desktop` for the desktop user.
+
+### Restarting the kiosk browser over SSH
+
+Use this to reload the dashboard after an update, or to recover a frozen or blank screen without
+rebooting. SSH in as the **desktop user**, the one the kiosk was installed for (not root):
+
+```bash
+ssh pi@raspberrypi.local
+
+# Stop Chromium and wait until it's gone (otherwise the new one just opens a tab in the old one)
+pkill -x chromium; while pgrep -x chromium >/dev/null; do sleep 0.5; done
+
+# X11 session (LXDE, or Raspberry Pi OS with X11 selected in raspi-config):
+DISPLAY=:0 setsid -f /opt/rpi-dashboard/kiosk.sh >/dev/null 2>&1
+
+# Wayland session (labwc/wayfire, the default on recent Raspberry Pi OS):
+WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/$(id -u) \
+  setsid -f /opt/rpi-dashboard/kiosk.sh >/dev/null 2>&1
+```
+
+`setsid -f` detaches the browser from your SSH session so it keeps running after you log out.
+Not sure which session type you have? Run `pgrep -a 'Xorg|labwc|wayfire'`.
+
+If that doesn't bring the screen back, the desktop session itself is probably stuck. Run `sudo reboot`.
 
 ## Pironman control panel
 
