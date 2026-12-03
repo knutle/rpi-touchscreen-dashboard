@@ -6,6 +6,7 @@ web server (Flask + waitress, managed by systemd) and shows:
 - current time and date
 - system uptime and hostname
 - a collapsible **⏻ System** menu with **Refresh page** (reloads the dashboard in the kiosk browser),
+  a **Show seconds** toggle for the clock (saved in the kiosk browser, so it survives reboots),
   **Restart** and **Shutdown**. Restart and Shutdown ask for confirmation, which cancels itself after 10 s
 - a collapsible **Pironman** control panel (☰), shown only when the SunFounder
   [Pironman](https://github.com/sunfounder/pironman) service is installed

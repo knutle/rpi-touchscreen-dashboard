@@ -23,6 +23,7 @@ def test_index_renders(client):
     assert b'data-action="shutdown"' in res.data
     assert b'id="sys-open"' in res.data
     assert b'id="reload"' in res.data
+    assert b'id="sec-toggle"' in res.data
 
 
 def test_status(client):

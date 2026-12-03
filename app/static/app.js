@@ -15,6 +15,25 @@
   let uptimeFetchedAt = 0;
   let pendingAction = null;
   let confirmTimer = null;
+  let showSeconds = readSetting("showSeconds", true);
+
+  // Settings live in the kiosk browser profile, so they survive reboots.
+  function readSetting(key, fallback) {
+    try {
+      const v = localStorage.getItem(key);
+      return v === null ? fallback : JSON.parse(v);
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  function writeSetting(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (e) {
+      // Storage unavailable (e.g. private mode); setting lasts until reload.
+    }
+  }
 
   function formatUptime(total) {
     const d = Math.floor(total / 86400);
@@ -27,7 +46,9 @@
 
   function tick() {
     const now = new Date();
-    $("time").textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    let time = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    if (showSeconds) time += `:${pad(now.getSeconds())}`;
+    $("time").textContent = time;
     $("date").textContent = now.toLocaleDateString(undefined, {
       weekday: "long", day: "numeric", month: "long", year: "numeric",
     });
@@ -262,6 +283,18 @@
   $("sys-close").addEventListener("click", hideSysPanel);
   $("sys").addEventListener("pointerdown", armSysTimer);
   $("reload").addEventListener("click", () => window.location.reload());
+
+  function renderSecondsToggle() {
+    $("sec-toggle").textContent = showSeconds ? "On" : "Off";
+    $("sec-toggle").classList.toggle("on", showSeconds);
+  }
+  $("sec-toggle").addEventListener("click", () => {
+    showSeconds = !showSeconds;
+    writeSetting("showSeconds", showSeconds);
+    renderSecondsToggle();
+    tick();
+  });
+  renderSecondsToggle();
 
   tick();
   refreshStatus();

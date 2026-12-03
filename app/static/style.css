@@ -200,3 +200,10 @@ html, body {
   padding: 10px;
 }
 .menu-list .btn { flex: 1; height: auto; }
+.menu-row { flex: 1; display: flex; gap: 8px; }
+.menu-row.setting {
+  flex: none;
+  align-items: center;
+  height: 44px;
+  padding: 0 4px;
+}
