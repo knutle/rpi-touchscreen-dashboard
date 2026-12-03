@@ -72,10 +72,14 @@ html, body {
 
 .btn.menu { flex: 0 0 56px; font-size: 26px; background: #333; }
 
-/* Pironman control panel */
+/* Pironman control panel. Fixed size rather than inset:0 because Chromium enforces a ~500px
+   minimum window width, so the viewport can be wider than the 320px screen. */
 .panel {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: 320px;
+  height: 240px;
   background: #111;
   display: flex;
   flex-direction: column;
